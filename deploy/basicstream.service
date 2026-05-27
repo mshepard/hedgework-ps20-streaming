@@ -1,0 +1,19 @@
+[Unit]
+Description=BasicStream camera streaming stack
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/basicstream
+ExecStart=/usr/bin/python3 /opt/basicstream/start_stream.py --config /opt/basicstream/config.json --web-port 8080
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BasicStream Viewer</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>BasicStream UDP Viewer</h1>
+      <video id="video" controls autoplay muted playsinline></video>
+      <div class="status" id="status">Loading stream...</div>
+      <div class="status">Playlist: <code>/hls/stream.m3u8</code></div>
+    </div>
+
+    <script>
+      const video = document.getElementById("video");
+      const statusEl = document.getElementById("status");
+      const playlistUrl = "/hls/stream.m3u8";
+
+      function setStatus(message) {
+        statusEl.textContent = message;
+      }
+
+      if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = playlistUrl;
+        video.addEventListener("loadedmetadata", () => {
+          setStatus("Playing (native HLS)");
+          video.play().catch(() => {});
+        });
+      } else if (window.Hls && window.Hls.isSupported()) {
+        const hls = new Hls({
+          lowLatencyMode: true,
+          maxLiveSyncPlaybackRate: 1.5,
+        });
+        hls.loadSource(playlistUrl);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          setStatus("Playing (hls.js)");
+          video.play().catch(() => {});
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          setStatus(`HLS error: ${data.type} / ${data.details}`);
+        });
+      } else {
+        setStatus("This browser does not support HLS playback.");
+      }
+    </script>
+  </body>
+</html>
