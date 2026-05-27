@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -19,7 +20,7 @@ from typing import Any
 
 from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder
-from picamera2.outputs import FfmpegOutput
+from picamera2.outputs import FfmpegOutput, FileOutput
 
 PROFILE_DEFAULTS: dict[str, dict[str, int]] = {
     "low_power": {"fps": 10, "bitrate": 800_000, "intra_period": 20},
@@ -98,7 +99,40 @@ def main() -> int:
         bitrate=settings["bitrate"],
         iperiod=settings["intra_period"],
     )
-    output = FfmpegOutput(settings["destination"])
+    ffmpeg_proc: subprocess.Popen[bytes] | None = None
+    destination = settings["destination"]
+    if destination.startswith("udp://"):
+        ffmpeg_cmd = [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "warning",
+            "-fflags",
+            "nobuffer",
+            "-flags",
+            "low_delay",
+            "-f",
+            "h264",
+            "-i",
+            "-",
+            "-c:v",
+            "copy",
+            "-an",
+            "-f",
+            "mpegts",
+            destination,
+        ]
+        ffmpeg_proc = subprocess.Popen(
+            ffmpeg_cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.STDOUT,
+        )
+        if ffmpeg_proc.stdin is None:
+            raise RuntimeError("Failed to open ffmpeg stdin for UDP output")
+        output = FileOutput(ffmpeg_proc.stdin)
+    else:
+        output = FfmpegOutput(destination)
 
     stop_requested = False
 
@@ -118,6 +152,10 @@ def main() -> int:
     finally:
         picam2.stop_recording()
         picam2.stop()
+        if ffmpeg_proc is not None:
+            if ffmpeg_proc.stdin is not None:
+                ffmpeg_proc.stdin.close()
+            ffmpeg_proc.wait(timeout=5)
         print("Stream stopped.")
 
     return 0
