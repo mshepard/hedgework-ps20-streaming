@@ -39,31 +39,18 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def popen_line_buffered(cmd: list[str], label: str) -> subprocess.Popen[str]:
+def popen_line_buffered(cmd: list[str], label: str) -> subprocess.Popen[bytes]:
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
     proc = subprocess.Popen(
         cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        bufsize=1,
         env=env,
     )
     print(f"[supervisor] started {label} pid={proc.pid}")
     return proc
 
 
-def stream_output(proc: subprocess.Popen[str], label: str) -> None:
-    if proc.stdout is None:
-        return
-
-    line = proc.stdout.readline()
-    if line:
-        print(f"[{label}] {line.rstrip()}")
-
-
-def terminate_process(proc: subprocess.Popen[str], label: str) -> None:
+def terminate_process(proc: subprocess.Popen[bytes], label: str) -> None:
     if proc.poll() is not None:
         return
 
@@ -71,7 +58,7 @@ def terminate_process(proc: subprocess.Popen[str], label: str) -> None:
     proc.terminate()
 
 
-def kill_if_running(proc: subprocess.Popen[str], label: str) -> None:
+def kill_if_running(proc: subprocess.Popen[bytes], label: str) -> None:
     if proc.poll() is None:
         print(f"[supervisor] killing {label} pid={proc.pid}")
         proc.kill()
@@ -113,7 +100,7 @@ def main() -> int:
         str((root / "web").resolve()),
     ]
 
-    processes: list[tuple[str, subprocess.Popen[str]]] = []
+    processes: list[tuple[str, subprocess.Popen[bytes]]] = []
     stopping = False
 
     def handle_stop(_signum: int, _frame: object) -> None:
@@ -137,7 +124,6 @@ def main() -> int:
 
         while not stopping:
             for label, proc in processes:
-                stream_output(proc, label)
                 code = proc.poll()
                 if code is not None:
                     print(f"[supervisor] {label} exited with code {code}")
