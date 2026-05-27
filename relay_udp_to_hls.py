@@ -29,14 +29,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--segment-time",
         type=int,
-        default=2,
-        help="HLS segment duration seconds (default: 2)",
+        default=1,
+        help="HLS segment duration seconds (default: 1)",
     )
     parser.add_argument(
         "--list-size",
         type=int,
-        default=8,
-        help="HLS playlist size (default: 8)",
+        default=5,
+        help="HLS playlist size (default: 5)",
     )
     return parser
 

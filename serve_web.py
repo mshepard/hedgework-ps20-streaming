@@ -14,6 +14,9 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         self.send_header("Expires", "0")
         super().end_headers()
 
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Serve web client and HLS files.")
