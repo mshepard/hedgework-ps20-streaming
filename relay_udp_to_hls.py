@@ -18,7 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Relay UDP stream to HLS files.")
     parser.add_argument(
         "--udp-input",
-        default="udp://0.0.0.0:5000?overrun_nonfatal=1&fifo_size=1000000",
+        default="udp://127.0.0.1:5000?overrun_nonfatal=1&fifo_size=5000000",
         help="UDP input URL to ingest from (default: port 5000)",
     )
     parser.add_argument(
@@ -29,14 +29,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--segment-time",
         type=int,
-        default=1,
-        help="HLS segment duration seconds (default: 1)",
+        default=2,
+        help="HLS segment duration seconds (default: 2)",
     )
     parser.add_argument(
         "--list-size",
         type=int,
-        default=6,
-        help="HLS playlist size (default: 6)",
+        default=8,
+        help="HLS playlist size (default: 8)",
     )
     return parser
 
@@ -57,15 +57,21 @@ def main() -> int:
         "-hide_banner",
         "-loglevel",
         "warning",
+        "-use_wallclock_as_timestamps",
+        "1",
         "-fflags",
-        "nobuffer",
-        "-flags",
-        "low_delay",
+        "+genpts+discardcorrupt",
         "-i",
         args.udp_input,
         "-c:v",
         "copy",
         "-an",
+        "-max_muxing_queue_size",
+        "1024",
+        "-muxdelay",
+        "0",
+        "-muxpreload",
+        "0",
         "-f",
         "hls",
         "-hls_time",
@@ -73,7 +79,9 @@ def main() -> int:
         "-hls_list_size",
         str(args.list_size),
         "-hls_flags",
-        "delete_segments+append_list+omit_endlist",
+        "delete_segments+append_list+omit_endlist+independent_segments+program_date_time",
+        "-hls_segment_type",
+        "mpegts",
         str(playlist),
     ]
 

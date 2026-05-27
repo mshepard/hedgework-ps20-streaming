@@ -33,7 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--udp-input",
-        default="udp://0.0.0.0:5000?overrun_nonfatal=1&fifo_size=1000000",
+        default="udp://127.0.0.1:5000?overrun_nonfatal=1&fifo_size=5000000",
         help="Relay UDP input URL (default listens on port 5000)",
     )
     return parser
